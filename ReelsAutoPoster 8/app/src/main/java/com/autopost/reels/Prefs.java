@@ -1,0 +1,228 @@
+package com.autopost.reels;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/** The user's choices and the app's small amount of saved state. */
+public class Prefs {
+
+    public static final String KEEP = "keep", MOVE = "move", DELETE = "delete";
+
+    /** Everything the user sets on the one screen. */
+    public static class Config {
+        public String folder = "";        // SAF tree Uri, or an absolute path (tests)
+        public int every = 2;             // post every …
+        public boolean everyHours = true; // … hours (true) or minutes (false)
+        public int perDay = 5;            // reels per day
+        public String startTime = "08:00";
+        public boolean captionFromTxt = true; // false = use the video name
+        public String afterPost = MOVE;
+        public boolean running = false;   // the big Start/Stop
+        public String appId = "";         // optional Facebook App ID (advanced)
+        public boolean lockAfter = true;  // lock the phone again after a job the app woke it for
+
+        public int everyMinutes() {
+            return Math.max(1, every) * (everyHours ? 60 : 1);
+        }
+    }
+
+    private static SharedPreferences p(Context c) {
+        return c.getSharedPreferences("reels", Context.MODE_PRIVATE);
+    }
+
+    public static Config load(Context c) {
+        SharedPreferences s = p(c);
+        Config k = new Config();
+        k.folder = s.getString("folder", k.folder);
+        k.every = s.getInt("every", k.every);
+        k.everyHours = s.getBoolean("everyHours", k.everyHours);
+        k.perDay = s.getInt("perDay", k.perDay);
+        k.startTime = s.getString("startTime", k.startTime);
+        k.captionFromTxt = s.getBoolean("captionTxt", k.captionFromTxt);
+        k.afterPost = s.getString("afterPost", k.afterPost);
+        k.running = s.getBoolean("running", k.running);
+        k.appId = s.getString("appId", k.appId);
+        k.lockAfter = s.getBoolean("lockAfter", k.lockAfter);
+        return k;
+    }
+
+    public static void save(Context c, Config k) {
+        p(c).edit()
+                .putString("folder", k.folder)
+                .putInt("every", k.every)
+                .putBoolean("everyHours", k.everyHours)
+                .putInt("perDay", k.perDay)
+                .putString("startTime", k.startTime)
+                .putBoolean("captionTxt", k.captionFromTxt)
+                .putString("afterPost", k.afterPost)
+                .putBoolean("running", k.running)
+                .putString("appId", k.appId)
+                .putBoolean("lockAfter", k.lockAfter)
+                .commit();
+    }
+
+    // ---------- daily schedule ----------
+
+    /** "8:30" → 510. Returns -1 if invalid. */
+    public static int parseTime(String t) {
+        try {
+            String[] hm = t.trim().split("[:.hH]");
+            int h = Integer.parseInt(hm[0].trim());
+            int m = hm.length > 1 && !hm[1].trim().isEmpty() ? Integer.parseInt(hm[1].trim()) : 0;
+            return (h >= 0 && h < 24 && m >= 0 && m < 60) ? h * 60 + m : -1;
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    /**
+     * The posting times of one day, in minutes after midnight:
+     * start, start+every, start+2·every … — at most perDay of them, and only until midnight.
+     */
+    public static List<Integer> slots(Config k) {
+        List<Integer> out = new ArrayList<>();
+        int start = parseTime(k.startTime);
+        if (start < 0) return out;
+        int step = k.everyMinutes();
+        for (int i = 0; i < Math.max(0, k.perDay); i++) {
+            int t = start + i * step;
+            if (t >= 24 * 60) break;
+            out.add(t);
+        }
+        return out;
+    }
+
+    public static String hhmm(int minutes) {
+        return String.format(Locale.US, "%02d:%02d", minutes / 60, minutes % 60);
+    }
+
+    // ---------- what has been posted ----------
+
+    private static String today() {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+    }
+
+    /** All reels posted today (scheduled + Post now). */
+    public static int postedToday(Context c) {
+        SharedPreferences s = p(c);
+        return today().equals(s.getString("countDay", "")) ? s.getInt("countToday", 0) : 0;
+    }
+
+    /** Scheduled reels posted today — only these count toward "Reels per day". */
+    public static int scheduledToday(Context c) {
+        SharedPreferences s = p(c);
+        return today().equals(s.getString("countDay", "")) ? s.getInt("schedToday", 0) : 0;
+    }
+
+    public static Set<String> postedNames(Context c) {
+        Set<String> set = new HashSet<>();
+        try {
+            JSONArray a = new JSONArray(p(c).getString("posted", "[]"));
+            for (int i = 0; i < a.length(); i++) set.add(a.getString(i));
+        } catch (Exception ignored) {
+        }
+        return set;
+    }
+
+    public static void setPostedNames(Context c, Set<String> names) {
+        JSONArray a = new JSONArray();
+        for (String n : names) a.put(n);
+        p(c).edit().putString("posted", a.toString()).commit();
+    }
+
+    /** A reel was published: count it and remember its file name (so it isn't picked again). */
+    public static synchronized void recordSuccess(Context c, String name, String note, boolean scheduled) {
+        Set<String> s = postedNames(c);
+        s.add(name);
+        setPostedNames(c, s);
+        int all = postedToday(c) + 1, sched = scheduledToday(c) + (scheduled ? 1 : 0);
+        p(c).edit().putString("countDay", today()).putInt("countToday", all).putInt("schedToday", sched)
+                .putInt("total", p(c).getInt("total", 0) + 1).commit();
+        addRecent(c, true, name, (scheduled ? "scheduled" : "post now") + (note == null || note.isEmpty() ? "" : " · " + note));
+    }
+
+    public static synchronized void recordFailure(Context c, String name, String why) {
+        addRecent(c, false, name, why);
+    }
+
+    public static int total(Context c) {
+        return p(c).getInt("total", 0);
+    }
+
+    private static void addRecent(Context c, boolean ok, String name, String note) {
+        try {
+            JSONArray old = new JSONArray(p(c).getString("recent", "[]"));
+            JSONArray a = new JSONArray();
+            JSONObject o = new JSONObject();
+            o.put("t", System.currentTimeMillis());
+            o.put("ok", ok);
+            o.put("name", name);
+            o.put("note", note == null ? "" : note);
+            a.put(o);
+            for (int i = 0; i < old.length() && i < 29; i++) a.put(old.get(i));
+            p(c).edit().putString("recent", a.toString()).commit();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Ways to hand a video to Facebook: 1 = "reel" share target, 0 = official Reels share, 2 = video share. */
+    public static final int[] DEFAULT_SHARE_ORDER = {1, 0, 2};
+
+    /** The way that worked last time first, then the others in the usual order. */
+    public static int[] shareOrder(int good) {
+        if (good < 0 || good > 2) return DEFAULT_SHARE_ORDER.clone();
+        int[] o = new int[3];
+        o[0] = good;
+        int k = 1;
+        for (int w : DEFAULT_SHARE_ORDER) if (w != good) o[k++] = w;
+        return o;
+    }
+
+    /** The way of sharing (0, 1 or 2) that last posted successfully, or -1. */
+    public static int goodShareWay(Context c) {
+        return p(c).getInt("goodWay", -1);
+    }
+
+    public static void setGoodShareWay(Context c, int way) {
+        p(c).edit().putInt("goodWay", way).commit();
+    }
+
+    public static JSONArray recent(Context c) {
+        try {
+            return new JSONArray(p(c).getString("recent", "[]"));
+        } catch (Exception e) {
+            return new JSONArray();
+        }
+    }
+
+    /** Test helper: forget everything except the settings. */
+    public static void clearState(Context c) {
+        p(c).edit().remove("posted").remove("countDay").remove("countToday").remove("schedToday").remove("total")
+                .remove("recent").remove("cleanup").commit();
+    }
+
+    // ---------- files waiting to be moved/deleted (when the upload couldn't be confirmed) ----------
+
+    public static JSONArray pendingCleanup(Context c) {
+        try {
+            return new JSONArray(p(c).getString("cleanup", "[]"));
+        } catch (Exception e) {
+            return new JSONArray();
+        }
+    }
+
+    public static void setPendingCleanup(Context c, JSONArray a) {
+        p(c).edit().putString("cleanup", a.toString()).commit();
+    }
+}
