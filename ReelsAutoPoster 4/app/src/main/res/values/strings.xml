@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Full name: App info, Settings → Apps, "Allow restricted settings" -->
+    <string name="app_name">Digital Random | FB Auto</string>
+    <!-- Short name: under the icon on the home screen, and in the Accessibility / Notification access lists -->
+    <string name="app_short">FB Auto</string>
+    <string name="service_desc">Lets FB Auto tap and type inside the Facebook app to publish the reels from your chosen folder. It only acts inside Facebook and only while a reel is being posted.</string>
+</resources>

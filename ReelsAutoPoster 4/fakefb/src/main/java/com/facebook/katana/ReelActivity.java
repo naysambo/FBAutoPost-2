@@ -1,0 +1,72 @@
+package com.facebook.katana;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+
+import java.io.InputStream;
+
+/**
+ * Stand-in for Facebook's "share to Reels" screens (test only):
+ * editor with a tip pop-up ("Got it") and Next → details with a caption box and "Share now".
+ */
+public class ReelActivity extends Activity {
+
+    private long bytes = 0;
+    private String mime;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        Intent in = getIntent();
+        Uri uri = in.getData() != null ? in.getData() : in.getParcelableExtra(Intent.EXTRA_STREAM);
+        mime = getContentResolver().getType(uri);
+        try (InputStream is = getContentResolver().openInputStream(uri)) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = is.read(buf)) > 0) bytes += n;
+        } catch (Exception e) {
+            bytes = -1;
+        }
+        showEditor();
+    }
+
+    private void showEditor() {
+        LinearLayout col = FakeFb.column(this);
+        col.addView(FakeFb.label(this, "Edit reel", 20));
+        col.addView(FakeFb.label(this, "🎞 Video (" + bytes + " bytes)", 14));
+        final LinearLayout tip = FakeFb.column(this);
+        tip.addView(FakeFb.label(this, "Tip: add music and effects to your reel", 14));
+        Button got = FakeFb.button(this, "Got it");
+        got.setOnClickListener(v -> tip.setVisibility(View.GONE));
+        tip.addView(got);
+        col.addView(tip);
+        Button next = FakeFb.button(this, "Next");
+        next.setOnClickListener(v -> showDetails());
+        col.addView(next);
+        setContentView(col);
+    }
+
+    private void showDetails() {
+        LinearLayout col = FakeFb.column(this);
+        col.addView(FakeFb.label(this, "New reel", 20));
+        final EditText caption = new EditText(this);
+        caption.setHint("Describe your reel...");
+        caption.setMinLines(3);
+        col.addView(caption);
+        Button share = FakeFb.button(this, "Share now");
+        share.setOnClickListener(v -> {
+            String text = caption.getText().toString();
+            FakeFb.record(this, text, "reel", bytes, mime);
+            if (bytes > 0) FakeFb.simulateUpload(this, text.contains("FAIL_ONCE"));
+            finish();
+        });
+        col.addView(share);
+        setContentView(col);
+    }
+}
