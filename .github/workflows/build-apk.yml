@@ -1,0 +1,60 @@
+
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Java JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.7'
+
+      - name: Find Android project
+        shell: bash
+        run: |
+          echo "Searching for Gradle project..."
+          find . -name settings.gradle -o -name settings.gradle.kts
+
+          if [ -f ReelsAutoPoster/settings.gradle ] || [ -f ReelsAutoPoster/settings.gradle.kts ]; then
+            echo "PROJECT_DIR=ReelsAutoPoster" >> "$GITHUB_ENV"
+          elif [ -f settings.gradle ] || [ -f settings.gradle.kts ]; then
+            echo "PROJECT_DIR=." >> "$GITHUB_ENV"
+          else
+            echo "ERROR: Gradle project not found."
+            exit 1
+          fi
+
+      - name: Check Android SDK
+        run: |
+          echo "Android SDK: $ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms"
+
+      - name: Build APK
+        run: |
+          gradle -p "$PROJECT_DIR" :app:assembleDebug --stacktrace --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: FBAutoPoster-apk
+          path: "**/build/outputs/apk/debug/*.apk"
+          if-no-files-found: error
