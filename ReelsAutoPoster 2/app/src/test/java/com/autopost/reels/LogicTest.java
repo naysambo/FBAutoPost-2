@@ -1,0 +1,86 @@
+package com.autopost.reels;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+
+import org.junit.Test;
+
+import java.util.Arrays;
+
+/** Fast checks of the schedule maths (run on the computer, no phone needed). */
+public class LogicTest {
+
+    private static Prefs.Config cfg(int every, boolean hours, int perDay, String start) {
+        Prefs.Config k = new Prefs.Config();
+        k.every = every;
+        k.everyHours = hours;
+        k.perDay = perDay;
+        k.startTime = start;
+        return k;
+    }
+
+    @Test
+    public void everyTwoHoursFivePerDay() {
+        assertEquals(Arrays.asList(480, 600, 720, 840, 960), Prefs.slots(cfg(2, true, 5, "08:00")));
+    }
+
+    @Test
+    public void everyThirtyMinutes() {
+        assertEquals(Arrays.asList(9 * 60, 9 * 60 + 30, 10 * 60), Prefs.slots(cfg(30, false, 3, "9:00")));
+    }
+
+    @Test
+    public void stopsAtMidnight() {
+        // 10 wanted, but only 22:00, 22:30, 23:00, 23:30 fit in the day
+        assertEquals(Arrays.asList(1320, 1350, 1380, 1410), Prefs.slots(cfg(30, false, 10, "22:00")));
+    }
+
+    @Test
+    public void badStartTime() {
+        assertEquals(0, Prefs.slots(cfg(1, true, 5, "25:00")).size());
+        assertEquals(0, Prefs.slots(cfg(1, true, 5, "abc")).size());
+    }
+
+    @Test
+    public void timeFormats() {
+        assertEquals(510, Prefs.parseTime("8:30"));
+        assertEquals(510, Prefs.parseTime("08.30"));
+        assertEquals(480, Prefs.parseTime("8"));
+        assertEquals("07:05", Prefs.hhmm(425));
+        assertEquals(60, cfg(1, true, 1, "0:00").everyMinutes());
+        assertEquals(1, cfg(0, false, 1, "0:00").everyMinutes()); // 0 is treated as 1
+    }
+
+    @Test
+    public void baseName() {
+        assertEquals("clip01", Folder.base("clip01.mp4"));
+        assertEquals("my.video", Folder.base("my.video.mov"));
+    }
+
+    private static Earnings.Earning e(String... texts) {
+        return Earnings.findEarning(Arrays.asList(texts));
+    }
+
+    @Test
+    public void readsEarnings() {
+        Earnings.Earning a = e("Professional dashboard", "Approximate earnings", "Last 28 days", "$0.39");
+        assertNotNull(a);
+        assertEquals("$0.39", a.text);
+        assertEquals(0.39, a.value, 1e-9);
+        assertEquals("Approximate earnings · Last 28 days", a.label);
+        assertEquals(1234.56, e("Earnings", "US$1,234.56").value, 1e-9);
+        assertEquals(1234.56, e("Estimated earnings", "1.234,56 €").value, 1e-9);
+        assertEquals(25000, e("ប្រាក់ចំណូល", "25,000 ៛").value, 1e-9);
+    }
+
+    @Test
+    public void ignoresPostsThatMentionMoney() {
+        assertNull(e("Followers", "1,200", "Views"));
+        assertNull(e("My total earnings this year were amazing, I made so much money from my shop", "$500"));
+        assertEquals(false, Earnings.looksLikeDashboard(Arrays.asList("News Feed", "What's on your mind?")));
+        assertEquals(true, Earnings.looksLikeDashboard(Arrays.asList("Professional dashboard")));
+        assertEquals(true, Earnings.looksLikeDashboard(Arrays.asList("Creator Dashboard")));
+        assertEquals(true, Earnings.looksLikeDashboard(Arrays.asList("Page Dashboard")));
+    }
+}
