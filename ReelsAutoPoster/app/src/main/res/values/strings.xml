@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Reels Auto Poster</string>
+    <string name="service_desc">Lets Reels Auto Poster tap and type inside the Facebook app to publish the reels from your chosen folder. It only acts inside Facebook and only while a reel is being posted.</string>
+</resources>
