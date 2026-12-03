@@ -18,11 +18,12 @@ public class RecordProvider extends ContentProvider {
 
     @Override
     public Cursor query(Uri uri, String[] p, String s, String[] a, String o) {
-        MatrixCursor c = new MatrixCursor(new String[]{"posts", "upload", "retries"});
+        MatrixCursor c = new MatrixCursor(new String[]{"posts", "upload", "retries", "overlayTaps"});
         c.addRow(new Object[]{
                 FakeFb.prefs(getContext()).getString("posts", "[]"),
                 FakeFb.prefs(getContext()).getString("upload", ""),
-                FakeFb.prefs(getContext()).getInt("retries", 0)});
+                FakeFb.prefs(getContext()).getInt("retries", 0),
+                FakeFb.prefs(getContext()).getInt("overlayTaps", 0)});
         return c;
     }
 

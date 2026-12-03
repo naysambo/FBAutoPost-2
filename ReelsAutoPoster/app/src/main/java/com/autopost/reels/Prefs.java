@@ -30,6 +30,7 @@ public class Prefs {
         public String afterPost = MOVE;
         public boolean running = false;   // the big Start/Stop
         public String appId = "";         // optional Facebook App ID (advanced)
+        public boolean lockAfter = true;  // lock the phone again after a job the app woke it for
 
         public int everyMinutes() {
             return Math.max(1, every) * (everyHours ? 60 : 1);
@@ -52,6 +53,7 @@ public class Prefs {
         k.afterPost = s.getString("afterPost", k.afterPost);
         k.running = s.getBoolean("running", k.running);
         k.appId = s.getString("appId", k.appId);
+        k.lockAfter = s.getBoolean("lockAfter", k.lockAfter);
         return k;
     }
 
@@ -66,6 +68,7 @@ public class Prefs {
                 .putString("afterPost", k.afterPost)
                 .putBoolean("running", k.running)
                 .putString("appId", k.appId)
+                .putBoolean("lockAfter", k.lockAfter)
                 .commit();
     }
 
@@ -149,6 +152,13 @@ public class Prefs {
         addRecent(c, true, name, (scheduled ? "scheduled" : "post now") + (note == null || note.isEmpty() ? "" : " · " + note));
     }
 
+    /** Keeps a video out of the next random picks (used when it's unclear whether it was posted). */
+    public static synchronized void markPicked(Context c, String name) {
+        Set<String> s = postedNames(c);
+        s.add(name);
+        setPostedNames(c, s);
+    }
+
     public static synchronized void recordFailure(Context c, String name, String why) {
         addRecent(c, false, name, why);
     }
@@ -171,6 +181,50 @@ public class Prefs {
             p(c).edit().putString("recent", a.toString()).commit();
         } catch (Exception ignored) {
         }
+    }
+
+    /** Ways to hand a video to Facebook: 1 = "reel" share target, 0 = official Reels share, 2 = video share. */
+    public static final int[] DEFAULT_SHARE_ORDER = {1, 0, 2};
+
+    /** The way that worked last time first, then the others in the usual order. */
+    public static int[] shareOrder(int good) {
+        if (good < 0 || good > 2) return DEFAULT_SHARE_ORDER.clone();
+        int[] o = new int[3];
+        o[0] = good;
+        int k = 1;
+        for (int w : DEFAULT_SHARE_ORDER) if (w != good) o[k++] = w;
+        return o;
+    }
+
+    /** Ways to clear Facebook's grey screen: 0 = switch away and back, 1 = tap the screen, 2 = Back.
+     *  Default: tap first, then switch, then Back. */
+    public static final int[] DEFAULT_CLEAR_ORDER = {1, 0, 2};
+
+    /** The clearing way that worked last time first, then the others. */
+    public static int[] clearOrder(int good) {
+        if (good < 0 || good > 2) return DEFAULT_CLEAR_ORDER.clone();
+        int[] o = new int[3];
+        o[0] = good;
+        int k = 1;
+        for (int w : DEFAULT_CLEAR_ORDER) if (w != good) o[k++] = w;
+        return o;
+    }
+
+    public static int goodClearWay(Context c) {
+        return p(c).getInt("goodClear", -1);
+    }
+
+    public static void setGoodClearWay(Context c, int way) {
+        p(c).edit().putInt("goodClear", way).commit();
+    }
+
+    /** The way of sharing (0, 1 or 2) that last posted successfully, or -1. */
+    public static int goodShareWay(Context c) {
+        return p(c).getInt("goodWay", -1);
+    }
+
+    public static void setGoodShareWay(Context c, int way) {
+        p(c).edit().putInt("goodWay", way).commit();
     }
 
     public static JSONArray recent(Context c) {

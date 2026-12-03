@@ -39,6 +39,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="video/*" />
             </intent-filter>
+            <!-- Also a "Reels" share target (what the app tries first) -->
+            <intent-filter android:label="Reels">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
         </activity>
 
         <!-- facebook.com links: /groups/… and /professional_dashboard -->

@@ -56,6 +56,7 @@ public class MainActivity extends Activity implements Poster.Listener {
     private EditText everyEdit, perDayEdit, startEdit, appIdEdit;
     private RadioGroup unitGroup, captionGroup, afterGroup;
     private Button startBtn;
+    private android.widget.CheckBox lockBox;
     private TextView earnAmount, earnLabel, earnChange, earnUpdated, todayLine;
     private ChartView chart;
 
@@ -175,7 +176,18 @@ public class MainActivity extends Activity implements Poster.Listener {
         root.setPadding(dp(14), dp(16), dp(14), dp(30));
         scroll.addView(root);
 
-        root.addView(text("🎬 Reels Auto Poster", 24, Color.rgb(5, 5, 5), true));
+        // Header: logo + "FB Auto" + "Digital Random"
+        LinearLayout head = row();
+        android.widget.ImageView logo = new android.widget.ImageView(this);
+        logo.setImageResource(R.drawable.app_logo);
+        head.addView(logo, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        LinearLayout names = new LinearLayout(this);
+        names.setOrientation(LinearLayout.VERTICAL);
+        names.setPadding(dp(12), 0, 0, 0);
+        names.addView(text("FB Auto", 24, Color.rgb(5, 5, 5), true));
+        names.addView(text("Digital Random", 13, BLUE, true));
+        head.addView(names);
+        root.addView(head);
         TextView sub = text("Posts your videos to Facebook Reels, one at a time, in random order.", 13, GREY, false);
         sub.setPadding(0, dp(2), 0, dp(12));
         root.addView(sub);
@@ -309,6 +321,13 @@ public class MainActivity extends Activity implements Poster.Listener {
         permWarn = text("", 13, RED, false);
         after.addView(permWarn);
         after.addView(text("The .txt caption file goes with its video.", 12, GREY, false));
+        lockBox = new android.widget.CheckBox(this);
+        lockBox.setText("Lock the phone again when done\n(only when the app woke it up)");
+        lockBox.setTextSize(15);
+        lockBox.setChecked(cfg.lockAfter);
+        lockBox.setPadding(dp(4), dp(8), 0, dp(4));
+        lockBox.setOnCheckedChangeListener((b, on) -> { if (!building) readUi(); });
+        after.addView(lockBox);
 
         // Start / Stop
         startBtn = new Button(this);
@@ -411,6 +430,7 @@ public class MainActivity extends Activity implements Poster.Listener {
         int a = afterGroup.getCheckedRadioButtonId();
         cfg.afterPost = a == ID_DELETE ? Prefs.DELETE : a == ID_KEEP ? Prefs.KEEP : Prefs.MOVE;
         cfg.appId = appIdEdit.getText().toString().trim();
+        cfg.lockAfter = lockBox.isChecked();
     }
 
     private void save() {
@@ -509,6 +529,24 @@ public class MainActivity extends Activity implements Poster.Listener {
 
     private void refreshSetup() {
         setupBox.removeAllViews();
+        android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        if (km != null && km.isDeviceSecure()) {
+            LinearLayout w = card("🔒 Your phone has a PIN / pattern / fingerprint lock", setupBox);
+            ((GradientDrawable) w.getBackground()).setStroke(dp(2), RED);
+            w.addView(text("Android doesn't let any app unlock it, so scheduled reels can't post while the phone is locked. "
+                    + "Set Screen lock to Swipe or None, and the app will wake the screen, unlock it and post by itself.", 13, Color.BLACK, false));
+            Button b = new Button(this);
+            b.setText("Open screen lock settings");
+            b.setAllCaps(false);
+            b.setOnClickListener(v -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+                } catch (Exception e) {
+                    startActivity(new Intent(Settings.ACTION_SETTINGS));
+                }
+            });
+            w.addView(b);
+        }
         boolean acc = Poster.isOn(), notif = notificationAccess();
         if (acc && notif) return;
         LinearLayout c = card("⚠️ First, allow the app", setupBox);
@@ -518,7 +556,7 @@ public class MainActivity extends Activity implements Poster.Listener {
             b.setText("① Allow it to operate Facebook");
             b.setAllCaps(false);
             b.setOnClickListener(v -> {
-                Toast.makeText(this, "Find \"Reels Auto Poster\" and switch it ON", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "Find \"FB Auto\" and switch it ON", Toast.LENGTH_LONG).show();
                 startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
             });
             c.addView(b);
@@ -528,12 +566,12 @@ public class MainActivity extends Activity implements Poster.Listener {
             b.setText("② Allow it to see upload progress");
             b.setAllCaps(false);
             b.setOnClickListener(v -> {
-                Toast.makeText(this, "Find \"Reels Auto Poster\" and allow it", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "Find \"FB Auto\" and allow it", Toast.LENGTH_LONG).show();
                 startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
             });
             c.addView(b);
         }
-        c.addView(text("Switch greyed out? Phone Settings → Apps → Reels Auto Poster → ⋮ → Allow restricted settings.", 12, GREY, false));
+        c.addView(text("Switch greyed out? Phone Settings → Apps → Digital Random | FB Auto → ⋮ → Allow restricted settings.", 12, GREY, false));
     }
 
     private void refreshFolder() {

@@ -83,4 +83,32 @@ public class LogicTest {
         assertEquals(true, Earnings.looksLikeDashboard(Arrays.asList("Creator Dashboard")));
         assertEquals(true, Earnings.looksLikeDashboard(Arrays.asList("Page Dashboard")));
     }
+
+    @Test
+    public void facebookButtonLabels() {
+        assertEquals(true, Words.same("Share now", "Share now"));
+        assertEquals(true, Words.same("Share\u00A0now", "Share now"));      // non-breaking space
+        assertEquals(true, Words.same("Share\u200B now ", "Share now"));    // invisible character
+        assertEquals(true, Words.same("Share now, button", "Share now"));    // spoken label
+        assertEquals(true, Words.same("SHARE NOW", "Share now"));
+        assertEquals(false, Words.same("Share to groups", "Share"));
+        assertEquals(false, Words.same("Share to your story", "Share"));
+        assertEquals(false, Words.same("Shared by you", "Share"));
+        assertEquals(true, Words.same("Next", "Next"));
+    }
+
+    @Test
+    public void wayThatWorkedGoesFirst() {
+        assertEquals("[1, 0, 2]", Arrays.toString(Prefs.shareOrder(-1)));
+        assertEquals("[2, 1, 0]", Arrays.toString(Prefs.shareOrder(2)));
+        assertEquals("[0, 1, 2]", Arrays.toString(Prefs.shareOrder(0)));
+        assertEquals("[1, 0, 2]", Arrays.toString(Prefs.shareOrder(1)));
+    }
+
+    @Test
+    public void clearingWayThatWorkedGoesFirst() {
+        assertEquals("[1, 0, 2]", Arrays.toString(Prefs.clearOrder(-1))); // tap, switch, Back
+        assertEquals("[0, 1, 2]", Arrays.toString(Prefs.clearOrder(0)));  // switch worked last time
+        assertEquals("[2, 1, 0]", Arrays.toString(Prefs.clearOrder(2)));
+    }
 }

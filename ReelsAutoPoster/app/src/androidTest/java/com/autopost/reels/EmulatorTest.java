@@ -94,6 +94,8 @@ public class EmulatorTest {
         Earnings.setLastEarningCheck(ctx()); // no automatic earnings check during the posting tests
         deleteTree(dir());
         dir().mkdirs();
+        shell("input keyevent KEYCODE_WAKEUP");
+        shell("wm dismiss-keyguard");
         shell("input keyevent KEYCODE_HOME");
         Thread.sleep(800);
     }
@@ -160,6 +162,7 @@ public class EmulatorTest {
             o.put("posts", new JSONArray(c.getString(0)));
             o.put("upload", c.getString(1));
             o.put("retries", c.getInt(2));
+            o.put("overlayTaps", c.getColumnCount() > 3 ? c.getInt(3) : 0);
             return o;
         }
     }
@@ -184,12 +187,18 @@ public class EmulatorTest {
         JSONObject f = fake();
         JSONArray posts = f.getJSONArray("posts");
         assertEquals("Expected one reel" + logs(), 1, posts.length());
+        String log = String.join("\n", Poster.log());
+        String afterShare = log.substring(log.lastIndexOf("Tapped Share"));
+        assertFalse("Started the reel again after Share (duplicate/stuck draft risk)" + logs(),
+                afterShare.contains("Trying another way") || afterShare.contains("Switching away"));
         JSONObject r = posts.getJSONObject(0);
         assertEquals("reel", r.getString("target"));
         assertEquals("Hello from the txt file 🎬 #reels", r.getString("text"));
         assertEquals(150_000, r.getLong("bytes"));
         assertTrue(r.getString("mime").startsWith("video/"));
         assertEquals("done", f.getString("upload"));
+        assertTrue("The grey overlay was not cleared" + logs(), f.getInt("overlayTaps") >= 1);
+        assertTrue("The pop-up's close (X) was not used" + logs(), String.join("\n", Poster.log()).contains("Closed Facebook's pop-up"));
         assertEquals("post now · upload confirmed", Prefs.recent(ctx()).getJSONObject(0).optString("note"));
         assertEquals(1, Prefs.postedToday(ctx()));
         assertEquals("Post now must not count toward the schedule", 0, Prefs.scheduledToday(ctx()));
@@ -198,6 +207,19 @@ public class EmulatorTest {
         assertTrue("video not in Posted" + logs(), new File(dir(), "Posted/a1.mp4").exists());
         assertTrue(new File(dir(), "Posted/a1.txt").exists());
         assertFalse(new File(dir(), "a1.txt").exists());
+    }
+
+    @Test
+    public void t2b_remembersTheWayThatWorked() throws Exception {
+        video("w1.mp4");
+        settings(false, Prefs.KEEP);
+        postOne();
+        int good = Prefs.goodShareWay(ctx());
+        assertTrue("The way that worked was not remembered" + logs(), good >= 0);
+        video("w2.mp4");
+        postOne();
+        assertTrue("Second reel didn't start with the way that worked" + logs(),
+                String.join("\n", Poster.log()).contains("worked last time"));
     }
 
     @Test
@@ -317,5 +339,34 @@ public class EmulatorTest {
         assertEquals(3, fake().getJSONArray("posts").length());
         k.running = false;
         Prefs.save(ctx(), k);
+    }
+
+    @Test
+    public void t9_wakesUnlocksPostsAndLocksAgain() throws Exception {
+        video("night.mp4");
+        txt("night.txt", "Posted while the phone was asleep");
+        settings(true, Prefs.MOVE);
+        // A swipe (no-passcode) lock screen, screen off — like a phone lying on the table at night.
+        shell("locksettings set-disabled false");
+        shell("svc power stayon false");
+        shell("input keyevent KEYCODE_SLEEP");
+        Thread.sleep(3000);
+        android.os.PowerManager pm = (android.os.PowerManager) ctx().getSystemService(Context.POWER_SERVICE);
+        assertFalse("Screen should be off before the test", pm.isInteractive());
+
+        postOne("Scheduled");
+
+        JSONArray posts = fake().getJSONArray("posts");
+        assertEquals("Reel not posted from a locked phone" + logs(), 1, posts.length());
+        assertEquals("Posted while the phone was asleep", posts.getJSONObject(0).getString("text"));
+        assertTrue("Didn't unlock" + logs(), String.join("\n", Poster.log()).contains("Screen on and unlocked"));
+        assertTrue(new File(dir(), "Posted/night.mp4").exists());
+
+        // …and it locked the phone again afterwards.
+        Thread.sleep(5000);
+        android.app.KeyguardManager km = (android.app.KeyguardManager) ctx().getSystemService(Context.KEYGUARD_SERVICE);
+        assertTrue("Phone was not locked again" + logs(), km.isKeyguardLocked() || !pm.isInteractive());
+        assertTrue(String.join("\n", Poster.log()).contains("phone locked again"));
+        shell("svc power stayon true");
     }
 }

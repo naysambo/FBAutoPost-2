@@ -1,6 +1,6 @@
-# Reels Auto Poster (Android)
+# Digital Random | FB Auto (Android)
 
-Posts videos from one folder to **Facebook Reels**, in random order, on a daily schedule,
+**FB Auto** posts videos from one folder to **Facebook Reels**, in random order, on a daily schedule,
 by operating the Facebook app on the phone (Android accessibility).
 
 One screen: an **earnings dashboard** on top, then four choices + START.
