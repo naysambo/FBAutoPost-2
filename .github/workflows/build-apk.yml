@@ -6,7 +6,7 @@ on:
       apk_name:
         description: "APK file name (without .apk)"
         required: false
-        default: "FBAutoPoster-2.0"
+        default: "FBAutoPoster-Pages"
 
 permissions:
   contents: read
@@ -43,7 +43,7 @@ jobs:
           find . -name settings.gradle -o -name settings.gradle.kts
 
           if [ -f ReelsAutoPoster/settings.gradle ] || [ -f ReelsAutoPoster/settings.gradle.kts ]; then
-            echo "PROJECT_DIR=ReelsAutoPoster" >> "$GITHUB_ENV"
+            echo "PROJECT_DIR=ReelsAutoPoster-Pages" >> "$GITHUB_ENV"
           elif [ -f settings.gradle ] || [ -f settings.gradle.kts ]; then
             echo "PROJECT_DIR=." >> "$GITHUB_ENV"
           else
