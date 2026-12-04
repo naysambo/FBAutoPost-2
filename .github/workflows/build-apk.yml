@@ -55,6 +55,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
-          name: FBAutoPoster-apk
-          path: "**/build/outputs/apk/debug/*.apk"
+          name: FBAutoPoster2.0-apk
+          path: "**/APK/*.apk"
           if-no-files-found: error
