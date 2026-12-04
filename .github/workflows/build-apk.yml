@@ -1,8 +1,12 @@
-
 name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      apk_name:
+        description: "APK file name (without .apk)"
+        required: false
+        default: "FBAutoPoster-2.0"
 
 permissions:
   contents: read
@@ -10,6 +14,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+
+    env:
+      APK_BASE_NAME: ${{ inputs.apk_name || 'FBAutoPoster-2.0' }}
 
     steps:
       - name: Checkout source code
@@ -31,6 +38,7 @@ jobs:
       - name: Find Android project
         shell: bash
         run: |
+          set -euo pipefail
           echo "Searching for Gradle project..."
           find . -name settings.gradle -o -name settings.gradle.kts
 
@@ -44,17 +52,45 @@ jobs:
           fi
 
       - name: Check Android SDK
+        shell: bash
         run: |
           echo "Android SDK: $ANDROID_HOME"
           ls "$ANDROID_HOME/platforms"
 
       - name: Build APK
+        shell: bash
         run: |
           gradle -p "$PROJECT_DIR" :app:assembleDebug --stacktrace --no-daemon
+
+      - name: Rename APK and move to short path
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Keep only safe characters in the file name
+          SAFE_NAME=$(echo "$APK_BASE_NAME" | tr -cd 'A-Za-z0-9._-')
+          if [ -z "$SAFE_NAME" ]; then
+            SAFE_NAME="app"
+          fi
+
+          APK_SRC=$(find "$PROJECT_DIR/app/build/outputs/apk/debug" -name "*.apk" -print -quit)
+          if [ -z "$APK_SRC" ]; then
+            echo "ERROR: APK not found."
+            exit 1
+          fi
+
+          APK_NAME="${SAFE_NAME}-debug-${GITHUB_RUN_NUMBER}.apk"
+          mkdir -p dist
+          cp "$APK_SRC" "dist/$APK_NAME"
+
+          echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
+          echo "Saved: dist/$APK_NAME"
+          ls -lh dist
 
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
-          name: FBAutoPoster2.0-apk
-          path: "**/build/outputs/apk/**/*.apk"
+          name: ${{ env.APK_NAME }}
+          path: dist/${{ env.APK_NAME }}
           if-no-files-found: error
+          retention-days: 30
