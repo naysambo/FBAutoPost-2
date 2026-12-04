@@ -111,4 +111,33 @@ public class LogicTest {
         assertEquals("[0, 1, 2]", Arrays.toString(Prefs.clearOrder(0)));  // switch worked last time
         assertEquals("[2, 1, 0]", Arrays.toString(Prefs.clearOrder(2)));
     }
+
+    @Test
+    public void captionNumbersRemoved() {
+        assertEquals("Oh ya know, just tearing stuff up", Words.cleanCaption("0139.Oh ya know, just tearing stuff up"));
+        assertEquals("Sunset at the beach", Words.cleanCaption("0124- Sunset at the beach"));
+        assertEquals("Hello", Words.cleanCaption("12 - Hello"));
+        assertEquals("Hello", Words.cleanCaption("7.Hello"));
+        assertEquals("2024 was great", Words.cleanCaption("2024 was great"));     // no . or -
+        assertEquals("1.5 million views", Words.cleanCaption("1.5 million views")); // a decimal number
+        assertEquals("12-25 party", Words.cleanCaption("12-25 party"));             // a date
+        assertEquals("0139.", Words.cleanCaption("0139."));                         // nothing left → unchanged
+        assertEquals("Oh ya know", Words.cleanCaption("Oh ya know"));
+    }
+
+    @Test
+    public void onePostPerScheduledTime() {
+        Prefs.Config k = cfg(1, true, 1, "09:45");
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.set(2026, java.util.Calendar.DECEMBER, 4, 9, 44, 0);
+        assertEquals("", Prefs.currentSlotKey(k, c));                 // before the time
+        c.set(java.util.Calendar.MINUTE, 45);
+        assertEquals("2026-12-04 09:45", Prefs.currentSlotKey(k, c));
+        c.set(java.util.Calendar.MINUTE, 48);                          // the 3-minute retry → same time slot
+        assertEquals("2026-12-04 09:45", Prefs.currentSlotKey(k, c));
+        k = cfg(2, true, 3, "08:00");
+        c.set(java.util.Calendar.HOUR_OF_DAY, 10);
+        c.set(java.util.Calendar.MINUTE, 30);
+        assertEquals("2026-12-04 10:00", Prefs.currentSlotKey(k, c));
+    }
 }

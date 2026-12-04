@@ -239,6 +239,7 @@ public class Poster extends AccessibilityService {
             logLine(cfg.folder.isEmpty() ? "Choose a video folder first" : "No videos in the folder");
             return false;
         }
+        Prefs.markPicked(this, video.name); // reserved: can't be picked again while/after it's posted
         caption = Folder.caption(this, cfg, video);
         scheduled = "Scheduled".equals(why);
         logLine("▶ " + why + ": " + video.name + "  (caption: \"" + shorten(caption, 40) + "\")");
@@ -625,13 +626,7 @@ public class Poster extends AccessibilityService {
             return;
         }
         // Facebook often stays on this screen for a while after Share: be patient.
-        // Only if Share is still there and enabled after 20 s with no upload sign, tap it once more.
-        AccessibilityNodeInfo share = s.button(SHARE_WORDS);
-        // (Only with upload tracking on — otherwise we couldn't tell a slow upload from an ignored tap.)
-        if (share != null && Screen.enabled(share) && Uploads.isConnected() && now - shareTapAt > 20_000 && shareTaps < 2) {
-            tapShare(share, now);
-            return;
-        }
+        // Share is NEVER tapped a second time — if Facebook already took the first tap, that would post twice.
         if (now - shareTapAt > 90_000) {
             // Unclear: keep this video out of the next picks so it can't be posted twice by mistake.
             Prefs.markPicked(this, video.name);
@@ -716,6 +711,8 @@ public class Poster extends AccessibilityService {
     private void fail(String why) {
         if (video != null && phase != Phase.EARNINGS) {
             Prefs.recordFailure(this, video.name, (scheduled ? "scheduled · " : "post now · ") + why);
+            // Facebook never received it → it may be picked again later. Otherwise it stays reserved.
+            if (!shareTapped) Prefs.unmarkPicked(this, video.name);
         }
         logLine("❌ Not posted: " + why);
         finish(); // just leave Facebook; the next reel starts it fresh, which clears any half-made draft

@@ -159,6 +159,33 @@ public class Prefs {
         setPostedNames(c, s);
     }
 
+    public static synchronized void unmarkPicked(Context c, String name) {
+        Set<String> s = postedNames(c);
+        if (s.remove(name)) setPostedNames(c, s);
+    }
+
+    /**
+     * The scheduled time this moment belongs to, e.g. "2026-12-04 09:45": the latest of today's posting
+     * times that has already come. "" if none has come yet today.
+     */
+    public static String currentSlotKey(Config k, java.util.Calendar now) {
+        int m = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE);
+        int best = -1;
+        for (int t : slots(k)) if (t <= m) best = t;
+        if (best < 0) return "";
+        String day = String.format(Locale.US, "%04d-%02d-%02d", now.get(java.util.Calendar.YEAR),
+                now.get(java.util.Calendar.MONTH) + 1, now.get(java.util.Calendar.DAY_OF_MONTH));
+        return day + " " + hhmm(best);
+    }
+
+    public static String lastSlotDone(Context c) {
+        return p(c).getString("slotDone", "");
+    }
+
+    public static void setLastSlotDone(Context c, String key) {
+        p(c).edit().putString("slotDone", key).commit();
+    }
+
     public static synchronized void recordFailure(Context c, String name, String why) {
         addRecent(c, false, name, why);
     }
@@ -238,7 +265,7 @@ public class Prefs {
     /** Test helper: forget everything except the settings. */
     public static void clearState(Context c) {
         p(c).edit().remove("posted").remove("countDay").remove("countToday").remove("schedToday").remove("total")
-                .remove("recent").remove("cleanup").commit();
+                .remove("recent").remove("cleanup").remove("slotDone").commit();
     }
 
     // ---------- files waiting to be moved/deleted (when the upload couldn't be confirmed) ----------

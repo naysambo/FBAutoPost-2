@@ -369,4 +369,55 @@ public class EmulatorTest {
         assertTrue(String.join("\n", Poster.log()).contains("phone locked again"));
         shell("svc power stayon true");
     }
+
+    @Test
+    public void t10_captionNumberRemovedFromFileName() throws Exception {
+        video("0139.Oh ya know, just tearing stuff up.mp4");
+        settings(false, Prefs.KEEP);
+        postOne();
+        assertEquals("Oh ya know, just tearing stuff up", fake().getJSONArray("posts").getJSONObject(0).getString("text"));
+    }
+
+    @Test
+    public void t11_sameScheduledTimeNeverPostsTwice() throws Exception {
+        video("s1.mp4");
+        video("s2.mp4");
+        settings(false, Prefs.KEEP);
+        Prefs.Config k = Prefs.load(ctx());
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        k.startTime = Prefs.hhmm(now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE));
+        k.every = 1;
+        k.everyHours = true;
+        k.perDay = 5;
+        k.running = true;
+        Prefs.save(ctx(), k);
+
+        // The alarm for this time arrives…
+        instr().runOnMainSync(() -> new Scheduler().onReceive(ctx(), new Intent("com.autopost.reels.RETRY")));
+        Thread.sleep(1000);
+        waitIdle(180_000);
+        Thread.sleep(1500);
+        // …and then again (a repeat alarm / the 3-minute retry) for the SAME time.
+        instr().runOnMainSync(() -> new Scheduler().onReceive(ctx(), new Intent("com.autopost.reels.RETRY")));
+        Thread.sleep(3000);
+        waitIdle(180_000);
+
+        assertEquals("The same posting time posted twice" + logs(), 1, fake().getJSONArray("posts").length());
+        assertTrue(String.join("\n", Poster.log()).contains("Already posted for"));
+        k.running = false;
+        Prefs.save(ctx(), k);
+    }
+
+    @Test
+    public void t12_pickedVideoIsNeverPickedTwice() throws Exception {
+        video("only1.mp4");
+        video("only2.mp4");
+        settings(false, Prefs.MOVE);
+        postOne();
+        postOne();
+        JSONArray posts = fake().getJSONArray("posts");
+        assertEquals(logs(), 2, posts.length());
+        assertFalse("The same video was posted twice" + logs(),
+                posts.getJSONObject(0).getString("text").equals(posts.getJSONObject(1).getString("text")));
+    }
 }

@@ -141,9 +141,9 @@ public class Folder {
     public static String caption(Context c, Prefs.Config k, Video v) {
         if (k.captionFromTxt && !v.txtUri.isEmpty()) {
             String t = readText(c, v.txtUri);
-            if (!t.isEmpty()) return t;
+            if (!t.isEmpty()) return Words.cleanCaption(t);
         }
-        return v.baseName;
+        return Words.cleanCaption(v.baseName);
     }
 
     static String readText(Context c, String uri) {

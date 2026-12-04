@@ -60,8 +60,15 @@ public class Scheduler extends BroadcastReceiver {
     public void onReceive(Context c, Intent intent) {
         Folder.runPendingCleanup(c);
         Prefs.Config k = Prefs.load(c);
+        Calendar soon = Calendar.getInstance();
+        soon.add(Calendar.SECOND, 30); // an alarm a moment early still belongs to its posting time
+        String slot = Prefs.currentSlotKey(k, soon);
         if (k.running) {
-            if (Prefs.scheduledToday(c) >= k.perDay) {
+            if (slot.isEmpty()) {
+                // Not a posting time (e.g. an old retry from yesterday): nothing to do.
+            } else if (slot.equals(Prefs.lastSlotDone(c))) {
+                Poster.logLine("Already posted for " + slot.substring(11) + " — skipping the repeat");
+            } else if (Prefs.scheduledToday(c) >= k.perDay) {
                 Poster.logLine("Daily limit reached (" + k.perDay + " reels today)");
             } else {
                 Poster p = Poster.get();
@@ -71,8 +78,8 @@ public class Scheduler extends BroadcastReceiver {
                     // Previous reel still uploading: try again in 3 minutes.
                     AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
                     am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 3 * 60_000L, pi(c, RETRY, 3));
-                } else {
-                    p.postNext("Scheduled");
+                } else if (p.postNext("Scheduled")) {
+                    Prefs.setLastSlotDone(c, slot); // this posting time is taken care of
                 }
             }
         }
