@@ -1,5 +1,5 @@
 
-name: Build Android APK 2
+name: Build Android APK
 
 on:
   workflow_dispatch:
