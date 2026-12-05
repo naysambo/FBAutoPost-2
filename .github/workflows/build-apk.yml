@@ -43,7 +43,7 @@ jobs:
           find . -name settings.gradle -o -name settings.gradle.kts
 
           if [ -f ReelsAutoPoster/settings.gradle ] || [ -f ReelsAutoPoster/settings.gradle.kts ]; then
-            echo "PROJECT_DIR=ReelsAutoPoster 11" >> "$GITHUB_ENV"
+            echo "PROJECT_DIR=ReelsAutoPoster 12" >> "$GITHUB_ENV"
           elif [ -f settings.gradle ] || [ -f settings.gradle.kts ]; then
             echo "PROJECT_DIR=." >> "$GITHUB_ENV"
           else
