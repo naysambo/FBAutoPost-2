@@ -1,0 +1,23 @@
+// A tiny stand-in for the Facebook app, used only by the emulator tests.
+// It has the same package name and the same buttons/labels the poster looks for.
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.facebook.katana'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.facebook.pages.app'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName 'test'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}

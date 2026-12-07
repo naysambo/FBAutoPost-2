@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Full name: App info, Settings → Apps, "Allow restricted settings" -->
+    <string name="app_name">Digital Random | Auto MBS</string>
+    <!-- Short name: under the icon on the home screen, and in the Accessibility / Notification access lists -->
+    <string name="app_short">DR | Auto MBS</string>
+    <string name="service_desc">Lets DR | Auto MBS tap and type inside Meta Business Suite to publish the posts from your chosen folder. It only acts inside Business Suite (and closes Android \"keeps stopping\" pop-ups) while a post is running.</string>
+</resources>

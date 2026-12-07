@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:label="Fake Facebook"
+        android:icon="@android:drawable/sym_def_app_icon"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+
+        <!-- Home feed with "What's on your mind?" -->
+        <activity
+            android:name=".HomeActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Composer: EditText + POST. Also the "share to Feed" target for images/videos. -->
+        <activity
+            android:name=".ComposerActivity"
+            android:exported="true">
+            <intent-filter android:label="Feed">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- Facebook's official "share to Reels" entry point -->
+        <activity
+            android:name=".ReelActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.facebook.reels.SHARE_TO_REEL" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
+            <!-- Also a "Reels" share target (what the app tries first) -->
+            <intent-filter android:label="Reels">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- facebook.com links: /groups/… and /professional_dashboard -->
+        <activity
+            android:name=".LinkActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="www.facebook.com" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".MenuActivity" android:exported="false" />
+        <activity android:name=".SwitcherActivity" android:exported="false" />
+        <activity android:name=".ProfilePicActivity" android:exported="false" />
+        <activity android:name=".PagesActivity" android:exported="false" />
+        <activity android:name=".DashboardActivity" android:exported="false" />
+        <activity android:name=".MonetizationActivity" android:exported="false" />
+
+        <receiver
+            android:name=".RetryReceiver"
+            android:exported="false" />
+
+        <!-- Lets the tests read what was "posted" -->
+        <provider
+            android:name=".RecordProvider"
+            android:authorities="com.facebook.pages.app.fakerecords"
+            android:exported="true" />
+    </application>
+</manifest>
