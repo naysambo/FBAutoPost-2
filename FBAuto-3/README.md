@@ -1,0 +1,78 @@
+# Facebook Auto Post ("FB Auto") v4.1 — by Digital Random (Android)
+
+**FB Auto** posts random videos (Reels), photos or text from folders on the phone to Facebook, on a daily
+schedule or with "Post now", by operating the **full Facebook app** (`com.facebook.katana`) through Android
+accessibility. Top bar: **Facebook Auto Post**.
+
+It is built from **FB Lite Auto v2.4** (same features, logging, per-type settings and tested flows), switched to
+the full Facebook app. App ID `com.autopost.reels`, version 4.0 (versionCode 40), so it replaces FB Auto v3.4.
+FB Lite Auto (`com.autopost.lite`) can stay installed next to it.
+
+## What it does
+- **What to post:** tick list ☑ 🎬 Videos (Reels) · ☑ 🖼 Images (Photos) · ☐ 📝 Text. Each ticked type runs on
+  **its own schedule**, with its own folder, When to post, Caption and After posting (tap 🎬 / 🖼 / 📝 to see and
+  change that type's settings).
+- **Posts go to** the profile/Page that Facebook is using at that moment. To post as a Page, switch to it in
+  Facebook yourself and leave it there.
+- **Caption:** same-name `.txt` (falls back to the file name) or the file name; a leading "0123." / "0124-" is
+  removed. Text posts: coloured background random / fixed number / none (texts over ~130 characters go out plain).
+- **After posting:** move to `Posted` · delete (asks first) · keep (starts over when all are posted).
+- **Earnings dashboard**, **Control centre** (START/STOP · POST 1 NOW · ⏹ STOP ALL JOBS), **Recent posts**,
+  **Log** with 📋 Copy the whole log.
+- The screen is locked after every posting job.
+
+## How a post is made in full Facebook
+1. Wake + unlock (no secure lock), then a **fresh start**: Back to Facebook's home (old drafts answered with
+   Discard), Home, close Facebook (unless an earlier upload is still running).
+2. Hand the item to Facebook, in this order (the next way is tried only **before** Post/Share):
+   - **Videos:** Reels share target → official `SHARE_TO_REEL` (optional App ID) → plain video share
+     (the way that worked last time goes first) → **composer route**.
+   - **Images:** photo share → **composer route**.
+   - **Text:** home → What's on your mind? → text → background → Post.
+   - *Composer route:* the item is copied into the gallery (`Movies/FB Auto` or `Pictures/FB Auto`) as the newest
+     item → home → **What's on your mind?** → **Photo/video** → our tile → Next/Done → caption → **Post**.
+3. Pop-ups with a known answer are closed, the caption is typed (never twice), then **Post/Share is tapped once**.
+4. Facebook's upload notification is followed (Retry once on failure).
+5. File moved/deleted/kept, gallery copy removed after 30 min, earnings checked every 6 h, screen locked.
+
+A share that lands on a caption-only screen with no Post/Share/Next for 30 s counts as a dead end, and the next
+way is tried. Every tap, typed text and Back/Home/Recent/Lock press is written to the Log **before** it is done,
+with what was seen on each screen ("🔎 …").
+
+## Profile/Page name and earnings (v4.1)
+- **Now posting as:** when the app opens it goes to Facebook's ☰ Menu, reads the name card at the top (e.g.
+  "Yara Sim"), comes back and shows it big. Not more than once every 2 minutes; "↻ Read it from Facebook again"
+  reads it on demand. Opening ☰ Menu in Facebook yourself also updates it.
+- **Earnings:** Facebook's dashboard link first; if that doesn't show the dashboard → ☰ Menu (the button named
+  "Menu", else `fb://bookmarks`, else the ☰ icon found on the screen picture) → "See more" if needed →
+  **Creator Dashboard** / Professional dashboard → Earnings. The home feed is never scrolled; every screen seen is
+  logged ("🔎 Earnings: …").
+
+## Build the APK (GitHub)
+1. New repository → **Add file → Upload files** → drag the contents of the `FBAuto` folder → Commit.
+2. Actions → the finished ✅ run → Artifacts → **FBAuto-apk** (`FBAuto.apk`).
+3. The emulator tests (Android 11 and 14) run against `:fakefb`, a stand-in Facebook app with the package
+   `com.facebook.katana`. **Tests only — never install it on a phone.**
+
+The APK is signed with the key in `app/fbauto.keystore`, so every later build installs over this one.
+The first install may need FB Auto v3.4 uninstalled first if v3.4 was signed with a different key.
+
+## After installing
+1. Accessibility → **FB Auto** ON. After every update switch it **OFF and ON** again (screen-picture permission).
+2. Notification access ON (upload tracking), battery "run in background".
+3. Facebook installed, signed in, switched to the profile/Page to post as.
+4. The Log should say "Ready: FB Auto v4.1 can operate Facebook".
+
+## Tests
+- `app/src/test` (24): schedule maths, per-type settings, earnings reading, label cleaning, route order,
+  Recent-apps card rule, screen-picture finders on made-up screens.
+- `app/src/androidTest` (emulator): reel via Reels share, **dead-end share → composer route**, name caption +
+  delete, keep/no repeats, failed upload retried, empty folder, earnings, Post now vs daily limit,
+  wake/unlock/lock, same slot never twice, picked item never twice, photo with caption, text backgrounds,
+  lock when the screen was already on, Android pop-up, stop all jobs mid-post, posts to the open profile,
+  fresh start discards an old draft, Reels + Photos each on their own schedule.
+
+## Not built (on purpose)
+Random "human-like" scrolling of Home/Video/Notifications to make Facebook treat the automation as a person. That
+would mean getting around Facebook's automation checks. Safer: fewer posts per day, real captions, or Meta
+Business Suite's own scheduler.
