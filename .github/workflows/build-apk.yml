@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
 
     env:
-      APK_BASE_NAME: ${{ inputs.apk_name || 'FBAuto-7' }}
+      APK_BASE_NAME: ${{ inputs.apk_name || 'FBAuto-8' }}
 
     steps:
       - name: Checkout source code
@@ -42,8 +42,8 @@ jobs:
           echo "Searching for Gradle project..."
           find . -name settings.gradle -o -name settings.gradle.kts
 
-          if [ -f FBAuto-7/settings.gradle ] || [ -f FBAuto-7/settings.gradle.kts ]; then
-            echo "PROJECT_DIR=FBAuto-7" >> "$GITHUB_ENV"
+          if [ -f FBAuto-8/settings.gradle ] || [ -f FBAuto-8/settings.gradle.kts ]; then
+            echo "PROJECT_DIR=FBAuto-8" >> "$GITHUB_ENV"
           elif [ -f settings.gradle ] || [ -f settings.gradle.kts ]; then
             echo "PROJECT_DIR=." >> "$GITHUB_ENV"
           else
