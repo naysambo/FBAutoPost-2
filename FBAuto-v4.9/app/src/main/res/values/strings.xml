@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Full name: App info, Settings → Apps, "Allow restricted settings" -->
+    <string name="app_name">Facebook Auto Post</string>
+    <!-- Short name: under the icon on the home screen, and in the Accessibility / Notification access lists -->
+    <string name="app_short">FB Auto</string>
+    <string name="service_desc">Lets FB Auto tap and type inside the Facebook app to publish the reels, photos and text posts from your chosen folders. Every tap, typed text and Back/Home press is written to its Log first. It only acts inside Facebook (and Android\'s own pop-ups or photo picker) while a post or an earnings check is being made.</string>
+</resources>

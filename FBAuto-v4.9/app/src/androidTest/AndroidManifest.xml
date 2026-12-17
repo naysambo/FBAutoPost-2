@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Stands in for Android's "… keeps stopping" pop-up during the tests (a different app than Facebook). -->
+        <activity android:name="com.autopost.reels.CrashPopupActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.Dialog.Alert" />
+    </application>
+</manifest>
