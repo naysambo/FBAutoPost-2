@@ -42,8 +42,8 @@ jobs:
           echo "Searching for Gradle project..."
           find . -name settings.gradle -o -name settings.gradle.kts
 
-          if [ -f FBAuto-8/settings.gradle ] || [ -f FBAuto-8/settings.gradle.kts ]; then
-            echo "PROJECT_DIR=FBAuto-8" >> "$GITHUB_ENV"
+          if [ -f FBAuto-v4.9/settings.gradle ] || [ -f FBAuto-v4.9/settings.gradle.kts ]; then
+            echo "PROJECT_DIR=FBAuto-v4.9" >> "$GITHUB_ENV"
           elif [ -f settings.gradle ] || [ -f settings.gradle.kts ]; then
             echo "PROJECT_DIR=." >> "$GITHUB_ENV"
           else
